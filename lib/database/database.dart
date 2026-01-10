@@ -13,6 +13,8 @@ class ClipboardItems extends Table {
   TextColumn get id => text()();
   TextColumn get content => text()();
   DateTimeColumn get timestamp => dateTime()();
+  IntColumn get type => integer().withDefault(const Constant(0))();
+  BlobColumn get imageData => blob().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -23,7 +25,23 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration {
+    return MigrationStrategy(
+      onCreate: (m) async {
+        await m.createAll();
+      },
+      onUpgrade: (m, from, to) async {
+        if (from < 2) {
+          // Add new columns
+          await m.addColumn(clipboardItems, clipboardItems.type);
+          await m.addColumn(clipboardItems, clipboardItems.imageData);
+        }
+      },
+    );
+  }
 
   Future<List<ClipboardEntry>> getAllItems() => select(clipboardItems).get();
 

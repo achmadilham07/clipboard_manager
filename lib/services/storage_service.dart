@@ -14,6 +14,8 @@ class StorageService {
         id: Value(item.id),
         content: Value(item.content),
         timestamp: Value(item.timestamp),
+        type: Value(item.type.index),
+        imageData: Value(item.imageData),
       );
     }).toList();
 
@@ -32,6 +34,8 @@ class StorageService {
         id: item.id,
         content: item.content,
         timestamp: item.timestamp,
+        type: ClipboardItemType.values[item.type],
+        imageData: item.imageData,
       );
     }).toList();
   }

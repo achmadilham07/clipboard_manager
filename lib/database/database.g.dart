@@ -40,8 +40,35 @@ class $ClipboardItemsTable extends ClipboardItems
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
   @override
-  List<GeneratedColumn> get $columns => [id, content, timestamp];
+  late final GeneratedColumn<int> type = GeneratedColumn<int>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _imageDataMeta = const VerificationMeta(
+    'imageData',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> imageData = GeneratedColumn<Uint8List>(
+    'image_data',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    content,
+    timestamp,
+    type,
+    imageData,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -75,6 +102,18 @@ class $ClipboardItemsTable extends ClipboardItems
     } else if (isInserting) {
       context.missing(_timestampMeta);
     }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    }
+    if (data.containsKey('image_data')) {
+      context.handle(
+        _imageDataMeta,
+        imageData.isAcceptableOrUnknown(data['image_data']!, _imageDataMeta),
+      );
+    }
     return context;
   }
 
@@ -96,6 +135,14 @@ class $ClipboardItemsTable extends ClipboardItems
         DriftSqlType.dateTime,
         data['${effectivePrefix}timestamp'],
       )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}type'],
+      )!,
+      imageData: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}image_data'],
+      ),
     );
   }
 
@@ -109,10 +156,14 @@ class ClipboardEntry extends DataClass implements Insertable<ClipboardEntry> {
   final String id;
   final String content;
   final DateTime timestamp;
+  final int type;
+  final Uint8List? imageData;
   const ClipboardEntry({
     required this.id,
     required this.content,
     required this.timestamp,
+    required this.type,
+    this.imageData,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -120,6 +171,10 @@ class ClipboardEntry extends DataClass implements Insertable<ClipboardEntry> {
     map['id'] = Variable<String>(id);
     map['content'] = Variable<String>(content);
     map['timestamp'] = Variable<DateTime>(timestamp);
+    map['type'] = Variable<int>(type);
+    if (!nullToAbsent || imageData != null) {
+      map['image_data'] = Variable<Uint8List>(imageData);
+    }
     return map;
   }
 
@@ -128,6 +183,10 @@ class ClipboardEntry extends DataClass implements Insertable<ClipboardEntry> {
       id: Value(id),
       content: Value(content),
       timestamp: Value(timestamp),
+      type: Value(type),
+      imageData: imageData == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imageData),
     );
   }
 
@@ -140,6 +199,8 @@ class ClipboardEntry extends DataClass implements Insertable<ClipboardEntry> {
       id: serializer.fromJson<String>(json['id']),
       content: serializer.fromJson<String>(json['content']),
       timestamp: serializer.fromJson<DateTime>(json['timestamp']),
+      type: serializer.fromJson<int>(json['type']),
+      imageData: serializer.fromJson<Uint8List?>(json['imageData']),
     );
   }
   @override
@@ -149,20 +210,31 @@ class ClipboardEntry extends DataClass implements Insertable<ClipboardEntry> {
       'id': serializer.toJson<String>(id),
       'content': serializer.toJson<String>(content),
       'timestamp': serializer.toJson<DateTime>(timestamp),
+      'type': serializer.toJson<int>(type),
+      'imageData': serializer.toJson<Uint8List?>(imageData),
     };
   }
 
-  ClipboardEntry copyWith({String? id, String? content, DateTime? timestamp}) =>
-      ClipboardEntry(
-        id: id ?? this.id,
-        content: content ?? this.content,
-        timestamp: timestamp ?? this.timestamp,
-      );
+  ClipboardEntry copyWith({
+    String? id,
+    String? content,
+    DateTime? timestamp,
+    int? type,
+    Value<Uint8List?> imageData = const Value.absent(),
+  }) => ClipboardEntry(
+    id: id ?? this.id,
+    content: content ?? this.content,
+    timestamp: timestamp ?? this.timestamp,
+    type: type ?? this.type,
+    imageData: imageData.present ? imageData.value : this.imageData,
+  );
   ClipboardEntry copyWithCompanion(ClipboardItemsCompanion data) {
     return ClipboardEntry(
       id: data.id.present ? data.id.value : this.id,
       content: data.content.present ? data.content.value : this.content,
       timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
+      type: data.type.present ? data.type.value : this.type,
+      imageData: data.imageData.present ? data.imageData.value : this.imageData,
     );
   }
 
@@ -171,37 +243,53 @@ class ClipboardEntry extends DataClass implements Insertable<ClipboardEntry> {
     return (StringBuffer('ClipboardEntry(')
           ..write('id: $id, ')
           ..write('content: $content, ')
-          ..write('timestamp: $timestamp')
+          ..write('timestamp: $timestamp, ')
+          ..write('type: $type, ')
+          ..write('imageData: $imageData')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, content, timestamp);
+  int get hashCode => Object.hash(
+    id,
+    content,
+    timestamp,
+    type,
+    $driftBlobEquality.hash(imageData),
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ClipboardEntry &&
           other.id == this.id &&
           other.content == this.content &&
-          other.timestamp == this.timestamp);
+          other.timestamp == this.timestamp &&
+          other.type == this.type &&
+          $driftBlobEquality.equals(other.imageData, this.imageData));
 }
 
 class ClipboardItemsCompanion extends UpdateCompanion<ClipboardEntry> {
   final Value<String> id;
   final Value<String> content;
   final Value<DateTime> timestamp;
+  final Value<int> type;
+  final Value<Uint8List?> imageData;
   final Value<int> rowid;
   const ClipboardItemsCompanion({
     this.id = const Value.absent(),
     this.content = const Value.absent(),
     this.timestamp = const Value.absent(),
+    this.type = const Value.absent(),
+    this.imageData = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ClipboardItemsCompanion.insert({
     required String id,
     required String content,
     required DateTime timestamp,
+    this.type = const Value.absent(),
+    this.imageData = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        content = Value(content),
@@ -210,12 +298,16 @@ class ClipboardItemsCompanion extends UpdateCompanion<ClipboardEntry> {
     Expression<String>? id,
     Expression<String>? content,
     Expression<DateTime>? timestamp,
+    Expression<int>? type,
+    Expression<Uint8List>? imageData,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (content != null) 'content': content,
       if (timestamp != null) 'timestamp': timestamp,
+      if (type != null) 'type': type,
+      if (imageData != null) 'image_data': imageData,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -224,12 +316,16 @@ class ClipboardItemsCompanion extends UpdateCompanion<ClipboardEntry> {
     Value<String>? id,
     Value<String>? content,
     Value<DateTime>? timestamp,
+    Value<int>? type,
+    Value<Uint8List?>? imageData,
     Value<int>? rowid,
   }) {
     return ClipboardItemsCompanion(
       id: id ?? this.id,
       content: content ?? this.content,
       timestamp: timestamp ?? this.timestamp,
+      type: type ?? this.type,
+      imageData: imageData ?? this.imageData,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -246,6 +342,12 @@ class ClipboardItemsCompanion extends UpdateCompanion<ClipboardEntry> {
     if (timestamp.present) {
       map['timestamp'] = Variable<DateTime>(timestamp.value);
     }
+    if (type.present) {
+      map['type'] = Variable<int>(type.value);
+    }
+    if (imageData.present) {
+      map['image_data'] = Variable<Uint8List>(imageData.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -258,6 +360,8 @@ class ClipboardItemsCompanion extends UpdateCompanion<ClipboardEntry> {
           ..write('id: $id, ')
           ..write('content: $content, ')
           ..write('timestamp: $timestamp, ')
+          ..write('type: $type, ')
+          ..write('imageData: $imageData, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -280,6 +384,8 @@ typedef $$ClipboardItemsTableCreateCompanionBuilder =
       required String id,
       required String content,
       required DateTime timestamp,
+      Value<int> type,
+      Value<Uint8List?> imageData,
       Value<int> rowid,
     });
 typedef $$ClipboardItemsTableUpdateCompanionBuilder =
@@ -287,6 +393,8 @@ typedef $$ClipboardItemsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> content,
       Value<DateTime> timestamp,
+      Value<int> type,
+      Value<Uint8List?> imageData,
       Value<int> rowid,
     });
 
@@ -311,6 +419,16 @@ class $$ClipboardItemsTableFilterComposer
 
   ColumnFilters<DateTime> get timestamp => $composableBuilder(
     column: $table.timestamp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get imageData => $composableBuilder(
+    column: $table.imageData,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -338,6 +456,16 @@ class $$ClipboardItemsTableOrderingComposer
     column: $table.timestamp,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get imageData => $composableBuilder(
+    column: $table.imageData,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ClipboardItemsTableAnnotationComposer
@@ -357,6 +485,12 @@ class $$ClipboardItemsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get timestamp =>
       $composableBuilder(column: $table.timestamp, builder: (column) => column);
+
+  GeneratedColumn<int> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get imageData =>
+      $composableBuilder(column: $table.imageData, builder: (column) => column);
 }
 
 class $$ClipboardItemsTableTableManager
@@ -395,11 +529,15 @@ class $$ClipboardItemsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> content = const Value.absent(),
                 Value<DateTime> timestamp = const Value.absent(),
+                Value<int> type = const Value.absent(),
+                Value<Uint8List?> imageData = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ClipboardItemsCompanion(
                 id: id,
                 content: content,
                 timestamp: timestamp,
+                type: type,
+                imageData: imageData,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -407,11 +545,15 @@ class $$ClipboardItemsTableTableManager
                 required String id,
                 required String content,
                 required DateTime timestamp,
+                Value<int> type = const Value.absent(),
+                Value<Uint8List?> imageData = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ClipboardItemsCompanion.insert(
                 id: id,
                 content: content,
                 timestamp: timestamp,
+                type: type,
+                imageData: imageData,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
