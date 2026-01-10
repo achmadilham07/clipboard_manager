@@ -14,6 +14,7 @@ void main() async {
 
   // Initialize WindowManager
   await windowManager.ensureInitialized();
+  await windowManager.setPreventClose(true);
 
   WindowOptions windowOptions = const WindowOptions(
     size: Size(400, 600),
