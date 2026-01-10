@@ -2,43 +2,18 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import '../models/clipboard_item.dart';
 import '../services/clipboard_service.dart';
 
-class HomePage extends StatefulWidget {
+class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
-  @override
-  State<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends State<HomePage> {
-  final ClipboardService _clipboardService = ClipboardService();
-  List<ClipboardItem> _items = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _clipboardService.addListener(_updateList);
-    _updateList();
-  }
-
-  @override
-  void dispose() {
-    _clipboardService.removeListener(_updateList);
-    super.dispose();
-  }
-
-  void _updateList() {
-    setState(() {
-      _items = _clipboardService.history;
-    });
-  }
-
-  Future<void> _copyToClipboard(String content) async {
-    await _clipboardService.copyToClipboard(content);
-    if (mounted) {
+  Future<void> _copyToClipboard(BuildContext context, String content) async {
+    final clipboardService = context.read<ClipboardService>();
+    await clipboardService.copyToClipboard(content);
+    if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Copied to clipboard!'),
@@ -55,6 +30,9 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final clipboardService = context.watch<ClipboardService>();
+    final items = clipboardService.history;
+
     return Scaffold(
       backgroundColor: Colors.black, // Fallback
       appBar: AppBar(
@@ -72,7 +50,7 @@ class _HomePageState extends State<HomePage> {
           IconButton(
             icon: const Icon(Icons.delete_sweep, color: Colors.redAccent),
             onPressed: () {
-              _clipboardService.clearHistory();
+              clipboardService.clearHistory();
             },
             tooltip: 'Clear History',
           ),
@@ -86,7 +64,7 @@ class _HomePageState extends State<HomePage> {
             colors: [Color(0xFF1a1a2e), Color(0xFF16213e), Color(0xFF0f3460)],
           ),
         ),
-        child: _items.isEmpty
+        child: items.isEmpty
             ? Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -114,12 +92,12 @@ class _HomePageState extends State<HomePage> {
                   16,
                   24,
                 ), // Top padding for AppBar
-                itemCount: _items.length,
+                itemCount: items.length,
                 itemBuilder: (context, index) {
-                  final item = _items[index];
+                  final item = items[index];
                   return ClipboardItemCard(
                     item: item,
-                    onTap: () => _copyToClipboard(item.content),
+                    onTap: () => _copyToClipboard(context, item.content),
                   );
                 },
               ),

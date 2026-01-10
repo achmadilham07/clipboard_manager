@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:window_manager/window_manager.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:window_manager/window_manager.dart';
 
 import 'services/clipboard_service.dart';
 import 'services/notification_service.dart';
+import 'services/storage_service.dart';
 import 'services/system_tray_service.dart';
 import 'ui/home_page.dart';
 
@@ -27,11 +29,29 @@ void main() async {
   });
 
   // Initialize Services
-  await NotificationService().init();
-  await ClipboardService().init();
-  await SystemTrayService().init();
+  final storageService = StorageService();
+  final notificationService = NotificationService();
+  final clipboardService = ClipboardService(
+    storageService: storageService,
+    notificationService: notificationService,
+  );
+  final systemTrayService = SystemTrayService();
 
-  runApp(const MyApp());
+  await notificationService.init();
+  await clipboardService.init();
+  await systemTrayService.init();
+
+  runApp(
+    MultiProvider(
+      providers: [
+        Provider.value(value: storageService),
+        Provider.value(value: notificationService),
+        Provider.value(value: systemTrayService),
+        ChangeNotifierProvider.value(value: clipboardService),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatefulWidget {

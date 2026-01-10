@@ -1,4 +1,5 @@
 import 'package:clipboard_watcher/clipboard_watcher.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 
@@ -6,37 +7,19 @@ import '../models/clipboard_item.dart';
 import 'notification_service.dart';
 import 'storage_service.dart';
 
-class ClipboardService with ClipboardListener {
-  static final ClipboardService _instance = ClipboardService._internal();
-
-  factory ClipboardService() {
-    return _instance;
-  }
-
-  ClipboardService._internal();
-
-  final StorageService _storageService = StorageService();
-  final NotificationService _notificationService = NotificationService();
+class ClipboardService extends ChangeNotifier with ClipboardListener {
+  final StorageService _storageService;
+  final NotificationService _notificationService;
   final Uuid _uuid = const Uuid();
+
+  ClipboardService({
+    required StorageService storageService,
+    required NotificationService notificationService,
+  }) : _storageService = storageService,
+       _notificationService = notificationService;
 
   List<ClipboardItem> _history = [];
   List<ClipboardItem> get history => List.unmodifiable(_history);
-
-  final List<Function> _listeners = []; // Simple listener pattern
-
-  void addListener(Function listener) {
-    _listeners.add(listener);
-  }
-
-  void removeListener(Function listener) {
-    _listeners.remove(listener);
-  }
-
-  void _notifyListeners() {
-    for (var listener in _listeners) {
-      listener();
-    }
-  }
 
   String? _lastInternalCopy;
 
@@ -44,7 +27,7 @@ class ClipboardService with ClipboardListener {
     clipboardWatcher.addListener(this);
     await clipboardWatcher.start();
     _history = await _storageService.getHistory();
-    _notifyListeners();
+    notifyListeners();
   }
 
   Future<void> copyToClipboard(String text) async {
@@ -92,7 +75,7 @@ class ClipboardService with ClipboardListener {
     }
 
     await _storageService.saveHistory(_history);
-    _notifyListeners();
+    notifyListeners();
 
     _notificationService.showNotification(
       title: 'Copied to Clipboard',
@@ -103,7 +86,7 @@ class ClipboardService with ClipboardListener {
   Future<void> clearHistory() async {
     _history.clear();
     await _storageService.saveHistory(_history);
-    _notifyListeners();
+    notifyListeners();
   }
 
   // Allow manual adding (e.g. at startup check if needed, or manual copy)

@@ -4,13 +4,8 @@ import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
 class SystemTrayService with TrayListener {
-  static final SystemTrayService _instance = SystemTrayService._internal();
-
-  factory SystemTrayService() {
-    return _instance;
-  }
-
-  SystemTrayService._internal();
+  SystemTrayService();
+  
 
   Future<void> init() async {
     await trayManager.setIcon(

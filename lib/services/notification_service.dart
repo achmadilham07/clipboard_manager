@@ -1,13 +1,7 @@
 import 'package:local_notifier/local_notifier.dart';
 
 class NotificationService {
-  static final NotificationService _instance = NotificationService._internal();
-
-  factory NotificationService() {
-    return _instance;
-  }
-
-  NotificationService._internal();
+  NotificationService();
 
   Future<void> init() async {
     await localNotifier.setup(

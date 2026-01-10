@@ -4,9 +4,7 @@ import '../database/database.dart';
 import '../models/clipboard_item.dart';
 
 class StorageService {
-  static final StorageService _instance = StorageService._internal();
-  factory StorageService() => _instance;
-  StorageService._internal();
+  StorageService();
 
   final AppDatabase _db = AppDatabase();
 
