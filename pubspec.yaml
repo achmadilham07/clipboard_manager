@@ -1,4 +1,4 @@
-name: clipboard_app
+name: clipboard_manager
 description: "A new Flutter project."
 
 publish_to: "none"
@@ -41,3 +41,4 @@ flutter:
 
   assets:
     - assets/tray_icon.png
+    - assets/tray_icon.ico
